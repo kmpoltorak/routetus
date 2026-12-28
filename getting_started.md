@@ -32,7 +32,7 @@ public documentation; they do not include the source Makefile. Check the version
 ```
 
 The Docker demo and source-build commands below use a Git checkout. PostgreSQL 17
-or later is required. Native source builds use Go 1.27.4 and make. The production
+or later is required. Native source builds use Go 1.27.5 and make. The production
 container includes CA certificates, runs without root, and excludes the demo backend.
 
 ## Local Docker demo
