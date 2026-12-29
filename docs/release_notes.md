@@ -12,6 +12,8 @@
   bindings remain hidden. New types still require code and registration.
 - Fresh demos generate a separate `ROUTETUS_ROUTE_TOKEN` and provision it in management
   and serving containers. The GUI accepts environment names only, never token values.
+- The GUI has the same look as the author's other web apps, in light and dark, and no text
+  under 12px. Its functions are unchanged.
 
 ## v0.4.1 — 2026-11-11
 
