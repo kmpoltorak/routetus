@@ -257,9 +257,11 @@ be deployed on representative separate hosts before setting production capacity/
 Release verification, downloaded tools, and packaging run with contents:read. The
 publish job requires successful verification and downloads the exact immutable artifact
 from that run. It checks checksums and publishes without checking out source or
-running project/build code. Pull requests touching the release workflow exercise
+running project/build code. The images job also requires verification and may write only
+packages: it builds the tagged source for amd64 and arm64 in Docker and pushes the
+gateway and local GUI images. Pull requests touching the release workflow exercise
 verification and packaging without publishing. `TestReleasePrivilegeIsolation` checks
-the permission/dependency boundary and restricts the write-enabled job's steps.
+the permission/dependency boundary and restricts the publish job's steps.
 
 ## Configuration error regressions
 

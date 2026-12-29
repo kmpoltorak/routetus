@@ -37,8 +37,8 @@ func TestReleasePrivilegeIsolation(t *testing.T) {
 	}
 	for name, job := range w.Jobs {
 		if name != "publish" {
-			for _, permission := range job.Permissions {
-				if permission == "write" {
+			for scope, permission := range job.Permissions {
+				if permission == "write" && (name != "images" || scope != "packages") {
 					t.Fatal("write permission on verification job", name)
 				}
 			}
@@ -55,6 +55,15 @@ func TestReleasePrivilegeIsolation(t *testing.T) {
 	}
 	if !upload {
 		t.Fatal("verification must provide immutable release artifacts")
+	}
+	images, ok := w.Jobs["images"]
+	if !ok || images.Needs != "verify" || images.If != "startsWith(github.ref, 'refs/tags/')" {
+		t.Fatal("images must depend on verification and only be pushed on tags")
+	}
+	for _, step := range images.Steps {
+		if strings.HasPrefix(step.Uses, "actions/checkout@") && step.With["persist-credentials"] != false {
+			t.Fatal("checkout credentials persist into the image build")
+		}
 	}
 	publish, ok := w.Jobs["publish"]
 	if !ok || publish.Needs != "verify" || publish.If != "startsWith(github.ref, 'refs/tags/')" {

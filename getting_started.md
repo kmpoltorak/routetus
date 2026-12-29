@@ -3,17 +3,17 @@
 Routetus needs PostgreSQL and an explicitly published revision before `serve`
 accepts traffic. `manage` can start with an empty, migrated database.
 
-v0.4.1 rebuilds the executables with Go 1.27.4 security fixes. From v0.4.0, replace
-the binaries or rebuild the container images and restart the processes; no additional
+v0.5.0 adds route policy forms to the local GUI and publishes container images. From
+v0.4.x, replace the binaries or images and restart the processes; no additional
 database migration or configuration conversion is needed.
 
 Upgrading from before v0.4.0 requires replacing the test `powered_by` handler with `headers`
 while the old Management API is still available; follow the
 [migration steps](#replace-the-test-powered_by-handler). Remove the obsolete bootstrap
 key, stop old processes, run `routetus migrate` to database schema version 3, then
-restart all management/serving processes on v0.4.1. Migration preserves existing
+restart all management/serving processes on v0.5.0. Migration preserves existing
 revisions and initializes their optional Service IDs as empty. Pre-v0.4.0 binaries
-refuse schema version 3; v0.4.x binaries refuse older schemas.
+refuse schema version 3; newer binaries refuse older schemas.
 
 Upgrading from v0.1.x also crosses the v0.2.0
 [breaking rename](docs/release_notes.md#v020--2026-11-09): use a fresh demo database and
@@ -25,7 +25,9 @@ For a prebuilt binary, download the archive for your OS/architecture and `checks
 from [GitHub Releases](https://github.com/kmpoltorak/routetus/releases). Starting with
 v0.2.0, archives use `routetus_<version>_<os>_<arch>.tar.gz` and contain `routetus`. Verify its
 SHA-256 checksum before extracting it. Archives contain the binary, examples, and
-public documentation; they do not include the source Makefile. Check the version:
+public documentation; they do not include the source Makefile. Images for amd64 and
+arm64 are `ghcr.io/kmpoltorak/routetus:<version>` and
+`ghcr.io/kmpoltorak/routetus-ui:<version>`, without the `v`. Check the version:
 
 ```sh
 ./routetus version
