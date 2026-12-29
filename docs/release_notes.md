@@ -1,7 +1,10 @@
 # Release notes
 
-## Unreleased
+## v0.5.0 — 2026-12-29
 
+- Publish images for amd64 and arm64: `ghcr.io/kmpoltorak/routetus` (gateway) and
+  `ghcr.io/kmpoltorak/routetus-ui` (local GUI), tagged with the version without `v`.
+- Build with Go 1.27.5. No database migration or configuration change from v0.4.x.
 - Add per-route option forms for registered headers, concurrency, rate, body, and token
   allowlist policies. The GUI publishes route and policy changes atomically, clones
   edited shared definitions, and requires review after conflicting policy edits.
