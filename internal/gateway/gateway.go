@@ -462,9 +462,13 @@ func (s *Snapshot) ServeTracked(w http.ResponseWriter, r *http.Request, track fu
 	s.handler.ServeHTTP(writer, r)
 }
 func (s *Snapshot) proxy(route config.Route, p *pool, logger *slog.Logger) *httputil.ReverseProxy {
+	prefix := "" // the removed prefix, if any
+	if route.StripPrefix && route.Path != "/" {
+		prefix = route.Path
+	}
 	return &httputil.ReverseProxy{Transport: p.transport, Rewrite: func(pr *httputil.ProxyRequest) {
-		if route.StripPrefix {
-			strip(pr.Out, route.Path)
+		if prefix != "" {
+			strip(pr.Out, prefix)
 		}
 		target := p.targets[(p.next.Add(1)-1)%uint64(len(p.targets))]
 		pr.SetURL(target)
@@ -477,14 +481,21 @@ func (s *Snapshot) proxy(route config.Route, p *pool, logger *slog.Logger) *http
 		pr.Out.Header.Del("X-Forwarded-For")
 		pr.Out.Header.Del("X-Forwarded-Host")
 		pr.Out.Header.Del("X-Forwarded-Proto")
+		pr.Out.Header.Del("X-Forwarded-Prefix")
 		client, proto := s.forwarded(pr.In)
 		pr.Out.Header.Set("X-Forwarded-For", client)
 		pr.Out.Header.Set("X-Forwarded-Host", pr.In.Host)
 		pr.Out.Header.Set("X-Forwarded-Proto", proto)
+		if prefix != "" {
+			pr.Out.Header.Set("X-Forwarded-Prefix", (&url.URL{Path: prefix}).EscapedPath())
+		}
 		if st := middleware.Current(pr.In); st != nil {
 			st.Rewrite(pr.Out)
 		}
 	}, ModifyResponse: func(response *http.Response) error {
+		if prefix != "" {
+			restorePrefix(response.Header, prefix, response.Request.Header.Get("X-Forwarded-Host"))
+		}
 		if st := middleware.Current(response.Request); st != nil {
 			st.ApplyResponseHeaders(response.Header)
 		}
@@ -513,10 +524,21 @@ func (s *Snapshot) proxy(route config.Route, p *pool, logger *slog.Logger) *http
 	}, ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelDebug)}
 }
 
-func strip(r *http.Request, prefix string) {
-	if prefix == "/" {
+// restorePrefix puts the removed prefix back into a Location on this gateway's own host;
+// without it the client would leave the route.
+// ponytail: a path that already starts with the prefix counts as prefixed by the backend
+// (from X-Forwarded-Prefix), so a backend's own /api/api needs that header or a relative URL.
+func restorePrefix(header http.Header, prefix, host string) {
+	u, err := url.Parse(header.Get("Location"))
+	if err != nil || u.Host != "" && !strings.EqualFold(u.Host, host) || u.Host == "" && !strings.HasPrefix(u.Path, "/") ||
+		u.Path == prefix || strings.HasPrefix(u.Path, prefix+"/") {
 		return
 	}
+	u.Path, u.RawPath = prefix+u.Path, (&url.URL{Path: prefix}).EscapedPath()+u.EscapedPath()
+	header.Set("Location", u.String())
+}
+
+func strip(r *http.Request, prefix string) {
 	if r.URL.RawPath != "" {
 		n := 0
 		for i := 0; i < len(prefix) && n < len(r.URL.RawPath); i++ {

@@ -96,7 +96,7 @@
                 },
                 "strip_prefix": {
                   "default": false,
-                  "description": "Remove matched prefix; requires prefix=true.",
+                  "description": "Remove matched prefix, send it as X-Forwarded-Prefix, and add it to Location; requires prefix=true.",
                   "type": "boolean"
                 },
                 "upstream": {
@@ -921,7 +921,7 @@
           },
           "strip_prefix": {
             "default": false,
-            "description": "Remove matched prefix; requires prefix=true.",
+            "description": "Remove matched prefix, send it as X-Forwarded-Prefix, and add it to Location; requires prefix=true.",
             "type": "boolean"
           },
           "upstream": {

@@ -1,5 +1,13 @@
 # Release notes
 
+## v0.6.2 — 2026-12-30
+
+- Redirects keep the client on a route with `strip_prefix`: the removed prefix is added to
+  `Location`. See [routing](operations.md#routing-and-handlers).
+- Send the removed prefix to the backend as `X-Forwarded-Prefix`, and discard that header
+  when a client sends it, which until now reached the backend.
+- No database migration or configuration change from v0.6.1.
+
 ## v0.6.1 — 2026-12-30
 
 - The GUI has an icon of its own, in the header and the browser tab. Nothing else changed.
