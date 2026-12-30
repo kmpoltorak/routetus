@@ -33,7 +33,7 @@ For the configuration in `examples/config.json`:
 2. The `demo` route matches and selects the upstream also named `demo`.
 3. The upstream selects `backend-a:8081` or `backend-b:8081` in round-robin order
    within that serving instance. `strip_prefix: true` removes `/api`, so the backend
-   receives `/`.
+   receives `/`, and `X-Forwarded-Prefix: /api`.
 4. That backend generates `routetus demo backend: backend-a` or the equivalent
    `backend-b` response. The route's `route-headers` handler adds `X-Powered-By: Routetus`,
    and the gateway sends the response to the client.
@@ -235,6 +235,12 @@ Request paths containing a decoded `%` (including `%25` and double encodings) re
 Forwarding trust covers every X-Forwarded-For field line and rejects ambiguous schemes;
 see [proxy trust](operations.md).
 
+With `strip_prefix`, a response's `Location` gets the prefix back when it is a path (`/login`
+becomes `/api/login`) or a URL at the host the client asked for. It stays as it is when it
+already starts with the prefix, is relative (`login`), or names another host, including the
+backend's own address. Response bodies and cookie paths are never changed, so a web page
+whose links start with `/` needs a host of its own instead of a prefix.
+
 Global handlers run outside route handlers and also cover 404/405. Lists record
 entry order; code after `next` runs in reverse. Disabled handlers add no wrapper.
 A handler definition can be reused by several routes, but each route binding has
@@ -328,7 +334,8 @@ peer permits interpreting all X-Forwarded-For field lines in wire order, from ri
 to left until the first untrusted hop. X-Forwarded-Proto is accepted only as one
 field line containing exactly `http` or `https`; repeated or comma-separated values
 fall back to the connection scheme. Invalid IP chains fall back to the peer.
-Outgoing X-Forwarded-Host uses the received Host. The gateway sets forwarding headers,
+Outgoing X-Forwarded-Host uses the received Host. X-Forwarded-Prefix is the prefix that
+`strip_prefix` removed; a value from the client, trusted or not, is discarded. The gateway sets forwarding headers,
 configured request headers, and request IDs in Rewrite after hop-by-hop cleanup, so a
 client's Connection header cannot remove them. Targets always come from administrator
 configuration; request query/header values never select arbitrary backend URLs.

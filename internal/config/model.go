@@ -67,7 +67,7 @@ type Route struct {
 	Path           string    `json:"path" required:"true" doc:"Decoded absolute path without dot segments, repeated slashes, or percent escapes."`
 	Prefix         bool      `json:"prefix,omitempty" default:"false" doc:"Segment-boundary prefix matcher; otherwise exact."`
 	Priority       int       `json:"priority,omitempty" default:"0" doc:"Higher values win before host/path specificity; range -1000000 to 1000000."`
-	StripPrefix    bool      `json:"strip_prefix,omitempty" default:"false" doc:"Remove matched prefix; requires prefix=true."`
+	StripPrefix    bool      `json:"strip_prefix,omitempty" default:"false" doc:"Remove matched prefix, send it as X-Forwarded-Prefix, and add it to Location; requires prefix=true."`
 	HostHeader     string    `json:"host_header,omitempty" doc:"Explicit outgoing Host; empty uses selected target host."`
 	Upstream       string    `json:"upstream" required:"true" doc:"Existing upstream ID."`
 	RequestTimeout *Duration `json:"request_timeout,omitempty" doc:"Full request deadline; null inherits bootstrap, 0s explicitly enables long streams."`
