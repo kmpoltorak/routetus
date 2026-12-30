@@ -1,8 +1,10 @@
-// Package ui provides a local route-management interface backed by the Management API.
+// Package ui provides a route-management interface backed by the Management API.
 package ui
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
 	"embed"
 	"encoding/json"
@@ -26,31 +28,51 @@ var assets embed.FS
 // The GUI has no bootstrap limits; it gates path safety and the Management API enforces length.
 var resourceID = regexp.MustCompile(fmt.Sprintf(`^[A-Za-z0-9_-]{1,%d}$`, config.IdentifierLengthCeiling))
 
+const minPasswordLength = 16
+
 type Handler struct {
-	api         *url.URL
-	token, host string
-	client      *http.Client
+	api                   *url.URL
+	token, host, password string
+	client                *http.Client
 }
 
-func New(apiURL, token, host string) (*Handler, error) {
+// New serves the GUI at one numeric loopback host or, when host is empty, at any host for
+// everyone who has the password.
+func New(apiURL, token, host, password string) (*Handler, error) {
 	api, err := url.Parse(apiURL)
 	if err != nil || api.Host == "" || api.User != nil || api.RawQuery != "" || api.ForceQuery || api.Fragment != "" || (api.Path != "" && api.Path != "/") || (api.Scheme != "https" && (api.Scheme != "http" || !bootstrap.Loopback(api.Host))) {
 		return nil, fmt.Errorf("Management API must use HTTPS or numeric loopback HTTP, without credentials, a path, query, or fragment")
 	}
-	if !bootstrap.Loopback(host) {
-		return nil, fmt.Errorf("GUI must listen on numeric loopback")
+	if !bootstrap.Loopback(host) && (host != "" || password == "") {
+		return nil, fmt.Errorf("GUI must listen on numeric loopback or have a password")
+	}
+	if password != "" && len(password) < minPasswordLength {
+		return nil, fmt.Errorf("GUI password must have at least %d characters", minPasswordLength)
 	}
 	if len(token) < 32 {
 		return nil, fmt.Errorf("management token environment reference must provide at least 32 bytes")
 	}
 	transport := &http.Transport{Proxy: nil, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 10 * time.Second}
-	return &Handler{api: api, token: token, host: host, client: &http.Client{
+	return &Handler{api: api, token: token, host: host, password: password, client: &http.Client{
 		Transport: transport, Timeout: 15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
 }
 
 func (h *Handler) Close() { h.client.CloseIdleConnections() }
+
+func (h *Handler) loggedIn(r *http.Request) bool {
+	_, password, _ := r.BasicAuth()
+	got, want := sha256.Sum256([]byte(password)), sha256.Sum256([]byte(h.password))
+	return h.password == "" || subtle.ConstantTimeCompare(got[:], want[:]) == 1
+}
+
+// sameOrigin compares the whole origin on loopback. Behind a TLS proxy the browser's scheme
+// is not the one seen here, so with a password for any host only the host counts.
+func (h *Handler) sameOrigin(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	return origin == "http://"+r.Host || (h.host == "" && origin == "https://"+r.Host)
+}
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -59,12 +81,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-	if r.Host != h.host {
+	if h.host != "" && r.Host != h.host {
 		problem(w, 403, "Unexpected GUI host")
 		return
 	}
+	if !h.loggedIn(r) {
+		w.Header().Set("WWW-Authenticate", `Basic realm="routetus"`)
+		problem(w, 401, "GUI password required")
+		return
+	}
 	origins := r.Header.Values("Origin")
-	if len(origins) > 1 || (len(origins) == 1 && origins[0] != "http://"+h.host) {
+	if len(origins) > 1 || (len(origins) == 1 && !h.sameOrigin(r)) {
 		problem(w, 403, "A same-origin request is required")
 		return
 	}
@@ -74,7 +101,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/"), "/")
 	if strings.HasPrefix(r.URL.Path, "/api/") && len(parts) == 2 && (parts[0] == "routes" || parts[0] == "upstreams") && (r.Method == "PATCH" || r.Method == "DELETE") {
-		if r.Header.Get("Origin") != "http://"+h.host {
+		if !h.sameOrigin(r) {
 			problem(w, 403, "A same-origin request is required")
 			return
 		}
@@ -114,7 +141,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(content))
 	case "/api/config":
 		if r.Method == "PUT" {
-			if r.Header.Get("Origin") != "http://"+h.host {
+			if !h.sameOrigin(r) {
 				problem(w, 403, "A same-origin request is required")
 				return
 			}
@@ -144,7 +171,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			problem(w, 405, "Method not allowed")
 			return
 		}
-		if r.Header.Get("Origin") != "http://"+h.host {
+		if !h.sameOrigin(r) {
 			problem(w, 403, "A same-origin request is required")
 			return
 		}
