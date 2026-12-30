@@ -1,5 +1,9 @@
 # Release notes
 
+## v0.6.1 — 2026-12-30
+
+- The GUI has an icon of its own, in the header and the browser tab. Nothing else changed.
+
 ## v0.6.0 — 2026-12-30
 
 - The GUI can run behind a TLS proxy: with `ROUTETUS_UI_PASSWORD` it listens on any interface,
