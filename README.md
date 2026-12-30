@@ -21,7 +21,7 @@ before choosing production capacity; no universal requests-per-instance guarante
 ```mermaid
 flowchart LR
     operator["Operator / CLI / curl"] -->|"Configuration API"| manage["routetus manage"]
-    gui["Optional local GUI: separate container"] -->|"Management API"| manage
+    gui["Optional GUI: separate container"] -->|"Management API"| manage
     manage -->|"Validate and publish settings"| db[("PostgreSQL: settings and history")]
     db -.->|"Background configuration updates"| serve["routetus serve: settings in memory"]
     client["Client / browser / curl"] <-->|"HTTP requests and responses"| serve
@@ -33,7 +33,7 @@ flowchart LR
 Follow [getting_started.md](getting_started.md) for installation, the Docker demo,
 and native processes. Download binaries from
 [GitHub Releases](https://github.com/kmpoltorak/routetus/releases).
-An optional [local configuration GUI](getting_started.md#local-route-gui) manages routes, upstreams, and route policy options. It runs in a separate container with Light, Dark, and System appearance choices.
+An optional [configuration GUI](getting_started.md#local-route-gui) manages routes, upstreams, and route policy options. It runs in a separate container, on loopback or [behind a TLS proxy with a password](docs/operations.md#gui-behind-a-proxy), with Light, Dark, and System appearance choices.
 
 ## Documentation
 

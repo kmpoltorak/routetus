@@ -14,7 +14,7 @@ import (
 func localUI(t *testing.T, apiURL, token string) *httptest.Server {
 	t.Helper()
 	server := httptest.NewUnstartedServer(nil)
-	handler, err := ui.New(apiURL, token, server.Listener.Addr().String())
+	handler, err := ui.New(apiURL, token, server.Listener.Addr().String(), "")
 	if err != nil {
 		server.Close()
 		t.Fatal(err)
@@ -207,27 +207,86 @@ func TestBrowserRequestsCannotUseLocalCredentials(t *testing.T) {
 
 func TestLocalGUIConfiguration(t *testing.T) {
 	for _, tc := range []struct {
-		api, token, host string
-		valid            bool
+		api, token, host, password string
+		valid                      bool
 	}{
-		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "127.0.0.1:9180", true},
-		{"https://manage.example.com", strings.Repeat("t", 32), "[::1]:9180", true},
-		{"http://manage.example.com:9080", strings.Repeat("t", 32), "127.0.0.1:9180", false},
-		{"https://example.com/api", strings.Repeat("t", 32), "127.0.0.1:9180", false},
-		{"https://user:example@example.com", strings.Repeat("t", 32), "127.0.0.1:9180", false},
-		{"https://example.com?token=example", strings.Repeat("t", 32), "127.0.0.1:9180", false},
-		{"http://127.0.0.1:9080", strings.Repeat("t", 31), "127.0.0.1:9180", false},
-		{"http://127.0.0.1:9080", "", "127.0.0.1:9180", false},
-		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "0.0.0.0:9180", false},
-		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "localhost:9180", false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "127.0.0.1:9180", "", true},
+		{"https://manage.example.com", strings.Repeat("t", 32), "[::1]:9180", "", true},
+		{"http://manage.example.com:9080", strings.Repeat("t", 32), "127.0.0.1:9180", "", false},
+		{"https://example.com/api", strings.Repeat("t", 32), "127.0.0.1:9180", "", false},
+		{"https://user:example@example.com", strings.Repeat("t", 32), "127.0.0.1:9180", "", false},
+		{"https://example.com?token=example", strings.Repeat("t", 32), "127.0.0.1:9180", "", false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 31), "127.0.0.1:9180", "", false},
+		{"http://127.0.0.1:9080", "", "127.0.0.1:9180", "", false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "0.0.0.0:9180", "", false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "localhost:9180", "", false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "", "", false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "", strings.Repeat("p", 15), false},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "", strings.Repeat("p", 16), true},
+		{"http://127.0.0.1:9080", strings.Repeat("t", 32), "0.0.0.0:9180", strings.Repeat("p", 16), false},
 	} {
-		handler, err := ui.New(tc.api, tc.token, tc.host)
+		handler, err := ui.New(tc.api, tc.token, tc.host, tc.password)
 		if handler != nil {
 			handler.Close()
 		}
 		if (err == nil) != tc.valid {
 			t.Fatalf("valid=%v: %v", tc.valid, err)
 		}
+	}
+}
+
+// Behind a proxy the GUI answers at any host, so the password stands in for the loopback bind.
+func TestPasswordProtectsEveryRequestAtAnyHost(t *testing.T) {
+	password := strings.Repeat("p", 16)
+	var forwarded atomic.Int32
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		forwarded.Add(1)
+		if r.Header.Get("Authorization") != "Bearer "+strings.Repeat("t", 32) {
+			t.Error("the browser's password reached the Management API")
+		}
+		io.WriteString(w, `{}`)
+	}))
+	defer api.Close()
+	handler, err := ui.New(api.URL, strings.Repeat("t", 32), "", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer handler.Close()
+	for _, tc := range []struct {
+		name, method, path, password, origin, fetchSite string
+		status, forwarded                               int
+	}{
+		{name: "page without password", method: "GET", path: "/", status: 401},
+		{name: "asset without password", method: "GET", path: "/app.js", status: 401},
+		{name: "wrong password", method: "GET", path: "/api/config", password: password + "x", status: 401},
+		{name: "write without password", method: "PUT", path: "/api/config", origin: "https://routetus.example.com", status: 401},
+		{name: "page", method: "GET", path: "/", password: password, status: 200},
+		{name: "read", method: "GET", path: "/api/config", password: password, status: 200, forwarded: 1},
+		{name: "write behind TLS proxy", method: "PUT", path: "/api/config", password: password, origin: "https://routetus.example.com", status: 200, forwarded: 1},
+		{name: "write without origin", method: "PUT", path: "/api/config", password: password, status: 403},
+		{name: "write from another site", method: "PUT", path: "/api/config", password: password, origin: "https://example.net", status: 403},
+		{name: "delete from another site", method: "DELETE", path: "/api/routes/hello", password: password, origin: "https://example.net", status: 403},
+		{name: "read from another site", method: "GET", path: "/api/config", password: password, fetchSite: "cross-site", status: 403},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			forwarded.Store(0)
+			request := httptest.NewRequest(tc.method, "http://routetus.example.com"+tc.path, strings.NewReader(`{}`))
+			request.Header.Set("Content-Type", "application/json")
+			if tc.password != "" {
+				request.SetBasicAuth("anyone", tc.password)
+			}
+			if tc.origin != "" {
+				request.Header.Set("Origin", tc.origin)
+			}
+			if tc.fetchSite != "" {
+				request.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+			}
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, request)
+			if response.Code != tc.status || int(forwarded.Load()) != tc.forwarded || (tc.status == 401) != (response.Header().Get("WWW-Authenticate") != "") {
+				t.Fatalf("status = %d, want %d; forwarded %d, want %d", response.Code, tc.status, forwarded.Load(), tc.forwarded)
+			}
+		})
 	}
 }
 

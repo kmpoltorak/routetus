@@ -411,6 +411,10 @@ Unit HTTP tests cover server-only credentials, resource creation/editing/deletio
 responses, exact Host/Origin checks, malformed/duplicate origins, wrong content type,
 request size, loopback configuration, static assets, redirect rejection, and untrusted
 Management API TLS. They use real HTTP servers and do not need the application demo.
+`TestPasswordProtectsEveryRequestAtAnyHost` covers the password mode: pages, assets, reads and
+writes without it, a wrong one, and cross-site requests that carry the right one.
+`TestListeningOutsideLoopbackNeedsProtection` starts the executable's listener with each
+combination of address, origin, and password.
 
 CI starts the optional GUI container after initializing its disposable demo, verifies
 its API connection, and runs `tests/ui/browser.cjs` with Playwright 1.65.0 and Chrome.

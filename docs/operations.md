@@ -458,21 +458,39 @@ the old draft remains visible for copying. No automatic mutation retry is perfor
 Compose publishes the panel only at `127.0.0.1:9180` and places it on a dedicated network
 shared only with `manage`. It mounts the demo public certificate, not its private key,
 and uses a read-only filesystem, non-root user, and dropped capabilities. No UI service
-starts unless its profile is selected. Any local user able to reach the panel can use
-its API permissions: this is a local development tool, not a public admin portal.
+starts unless its profile is selected. Without a password, any local user able to reach
+the panel can use its API permissions.
 
 Host and Origin checks protect against browser cross-site requests and DNS rebinding;
 JSON is required for writes, and request/response size and time budgets are bounded.
 The process rejects cross-origin requests and upstream redirects and preserves TLS
-certificate verification. These checks do not authenticate local processes. Keep the
-loopback port publication when using the container; do not expose it publicly.
+certificate verification. These checks do not authenticate local processes. Without a
+password, keep the loopback port publication when using the container.
+
+### GUI behind a proxy
+
+Set `ROUTETUS_UI_PASSWORD` (at least 16 characters) and leave out `--origin` to serve the GUI
+on any interface and under any host name:
+
+```sh
+export ROUTETUS_UI_PASSWORD="$(openssl rand -hex 32)"
+bin/routetus-ui --listen 0.0.0.0:9180
+```
+
+Every page, asset, and API call then needs the password over HTTP Basic, with any user name.
+It gives the token's full publication authority; there are no separate accounts and no limit
+on attempts, so use a long random value. The GUI speaks plain HTTP: put a proxy that ends TLS
+in front of it and keep the hop between them private. The proxy must keep the `Host` header,
+because writes are accepted only when the browser's `Origin` names the same host. A proxy with
+its own login can send the password itself, in the `Authorization` header.
 
 | GUI flag | Default / purpose |
 | --- | --- |
-| `--listen` | `127.0.0.1:9180` for native runs; Compose binds the container interface and publishes only loopback |
-| `--origin` | Derived from a native loopback listener; required for a container bind and must name the exact numeric loopback browser URL |
+| `--listen` | `127.0.0.1:9180` for native runs; Compose binds the container interface and publishes only loopback. Outside loopback it needs `ROUTETUS_UI_PASSWORD` or `--origin` |
+| `--origin` | Derived from a native loopback listener without a password; for a container port published on loopback it must name the exact numeric loopback browser URL |
 | `--api` | `http://127.0.0.1:9080`; Compose uses `https://manage:9080`. Remote endpoints require HTTPS. |
 | `--token-env` | `ROUTETUS_MANAGEMENT_TOKEN`; value is read by the GUI process, not the browser |
+| `ROUTETUS_UI_PASSWORD` (environment) | Empty: no login, loopback only. Set: every request needs it |
 
 `SSL_CERT_FILE` controls the native Go client's CA trust. Listener/TLS/token environment
 changes require GUI process recreation. A 412 means another writer changed the generation;

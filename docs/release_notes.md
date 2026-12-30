@@ -1,5 +1,12 @@
 # Release notes
 
+## v0.6.0 — 2026-12-30
+
+- The GUI can run behind a TLS proxy: with `ROUTETUS_UI_PASSWORD` it listens on any interface,
+  answers at any host name, and asks for the password on every request. Without the variable
+  nothing changes: loopback only, no login. See [operations](operations.md#gui-behind-a-proxy).
+- No database migration, API, or gateway change from v0.5.0.
+
 ## v0.5.0 — 2026-12-29
 
 - Publish images for amd64 and arm64: `ghcr.io/kmpoltorak/routetus` (gateway) and

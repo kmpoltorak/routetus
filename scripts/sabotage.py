@@ -9,6 +9,8 @@ if not os.environ.get("ROUTETUS_TEST_DATABASE_URL"):
     raise SystemExit("ROUTETUS_TEST_DATABASE_URL is required for publication sabotage")
 
 cases = [
+    ("internal/ui/ui.go", "if !h.loggedIn(r) {", "if false {",
+     ["go", "test", "./internal/ui", "-run", "^TestPasswordProtectsEveryRequestAtAnyHost$", "-count=1"], "TestPasswordProtectsEveryRequestAtAnyHost"),
     ("internal/strictjson/json.go", "if seen[key] {", "if false {",
      ["go", "test", "./internal/strictjson", "-run", "TestAmbiguousDocuments", "-count=1"], "TestAmbiguousDocuments"),
     ("internal/gateway/gateway.go", "middleware.LimitBody(writer, r, s.limits.MaxBodyBytes)", "middleware.LimitBody(writer, r, 1<<40)",

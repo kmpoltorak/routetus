@@ -3,15 +3,15 @@
 Routetus needs PostgreSQL and an explicitly published revision before `serve`
 accepts traffic. `manage` can start with an empty, migrated database.
 
-v0.5.0 adds route policy forms to the local GUI and publishes container images. From
-v0.4.x, replace the binaries or images and restart the processes; no additional
-database migration or configuration conversion is needed.
+v0.6.0 lets the GUI run behind a TLS proxy with a password. From v0.4.x or v0.5.0, replace
+the binaries or images and restart the processes; no additional database migration or
+configuration conversion is needed.
 
 Upgrading from before v0.4.0 requires replacing the test `powered_by` handler with `headers`
 while the old Management API is still available; follow the
 [migration steps](#replace-the-test-powered_by-handler). Remove the obsolete bootstrap
 key, stop old processes, run `routetus migrate` to database schema version 3, then
-restart all management/serving processes on v0.5.0. Migration preserves existing
+restart all management/serving processes on v0.6.0. Migration preserves existing
 revisions and initializes their optional Service IDs as empty. Pre-v0.4.0 binaries
 refuse schema version 3; newer binaries refuse older schemas.
 
@@ -121,7 +121,9 @@ these route policies. New handler types still require code and registration.
 Choose **Light**, **Dark**, or **System** in the header's Theme selector.
 Your browser remembers the choice when local storage is available.
 
-It has no login screen; the Management API token stays in the GUI container.
+On loopback it has no login; for access from elsewhere, give it
+[a password behind a TLS proxy](docs/operations.md#gui-behind-a-proxy). The Management API
+token stays in the GUI container.
 Configuration conflicts refresh the list and preserve your form for review and retry.
 Fresh demos generate a separate `ROUTETUS_ROUTE_TOKEN` in `.env` and pass it to both
 `manage` and `serve`. For the token policy, enter that variable name in the form;
