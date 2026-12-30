@@ -3,15 +3,14 @@
 Routetus needs PostgreSQL and an explicitly published revision before `serve`
 accepts traffic. `manage` can start with an empty, migrated database.
 
-v0.6.0 lets the GUI run behind a TLS proxy with a password. From v0.4.x or v0.5.0, replace
-the binaries or images and restart the processes; no additional database migration or
-configuration conversion is needed.
+Upgrading from v0.4.0 or later: replace the binaries or images and restart the processes.
+No database migration or configuration conversion is needed.
 
 Upgrading from before v0.4.0 requires replacing the test `powered_by` handler with `headers`
 while the old Management API is still available; follow the
 [migration steps](#replace-the-test-powered_by-handler). Remove the obsolete bootstrap
 key, stop old processes, run `routetus migrate` to database schema version 3, then
-restart all management/serving processes on v0.6.0. Migration preserves existing
+restart all management/serving processes on the new version. Migration preserves existing
 revisions and initializes their optional Service IDs as empty. Pre-v0.4.0 binaries
 refuse schema version 3; newer binaries refuse older schemas.
 

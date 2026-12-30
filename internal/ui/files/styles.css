@@ -774,7 +774,7 @@ textarea:focus { border-color:#615fff; box-shadow:0 0 0 3px #c6d2ff; }
   .text-button { color:#a3b3ff; text-decoration-color:#432dd7; }
   .delete-link { color:#ff6467; text-decoration-color:#82181a; }
   input, select, textarea { background:#27272a; color:#f4f4f5; border-color:#3f3f46; }
-  input: :placeholder, textarea::placeholder { color:#9f9fa9; }
+  input::placeholder, textarea::placeholder { color:#9f9fa9; }
   input[readonly] { background:#18181b; color:#9f9fa9; }
   .search-wrap input, th { background:#18181b; border-color:#27272a; }
   th { color:#9f9fa9; }
