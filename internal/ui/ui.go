@@ -117,7 +117,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
-	case "/", "/app.js", "/policies.mjs", "/theme.js", "/styles.css":
+	case "/", "/app.js", "/policies.mjs", "/theme.js", "/styles.css", "/icon.svg":
 		if r.Method != "GET" && r.Method != "HEAD" {
 			w.Header().Set("Allow", "GET, HEAD")
 			problem(w, 405, "Method not allowed")
@@ -129,6 +129,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			name = "index.html"
 		} else if strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".mjs") {
 			contentType = "application/javascript; charset=utf-8"
+		} else if name == "icon.svg" {
+			contentType = "image/svg+xml"
 		} else {
 			contentType = "text/css; charset=utf-8"
 		}
