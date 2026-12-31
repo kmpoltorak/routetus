@@ -1,12 +1,16 @@
 # Release notes
 
-## v0.7.0
+## v0.7.0 — 2026-12-31
 
 - The route form has an Access section: "Require an access token" adds the `token_allowlist`
   policy. A route that no enabled token policy covers carries a warning in the form and in the
   list. See [token allowlist](extensions.md#token-allowlist).
 - `token_allowlist` answers 403 instead of 401 when the token is missing or wrong. Clients that
   react to 401 need a change. The `WWW-Authenticate` header stays.
+- `admin.metrics_listen` opens a listener with `GET /metrics` only and no token, for a Prometheus
+  that cannot send one. Off by default. See [operations](operations.md).
+- The dark theme styles focused fields and the backdrop of dialogs, and browsers check the
+  identifier fields again.
 - No database migration or configuration change from v0.6.2.
 
 ## v0.6.2 — 2026-12-30
