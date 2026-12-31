@@ -40,6 +40,12 @@ module.exports = async function checkPolicyOptions(page, base) {
   await option("rate_limit", "burst").fill("10000");
   await option("body_limit", "max_bytes").fill("128");
   await option("token_allowlist", "token_envs").fill("ROUTETUS_ROUTE_TOKEN");
+  const access = page.getByRole("group", { name: "Access", exact: true });
+  const warning = access.getByText("No authentication: the gateway passes every request", { exact: false });
+  assert.equal(await warning.isVisible(), false);
+  await access.getByLabel("Require an access token", { exact: true }).uncheck();
+  assert.equal(await warning.isVisible(), true, "A new route without a token must carry a warning");
+  await access.getByLabel("Require an access token", { exact: true }).check();
   const before = await config();
   await page.getByRole("button", { name: "Create route", exact: true }).click();
   await page.locator("#notice").filter({ hasText: 'Route "' + ids[0] + '" created.' }).waitFor();
@@ -59,7 +65,9 @@ module.exports = async function checkPolicyOptions(page, base) {
     }
     throw new Error("Serving snapshot did not apply the policy route");
   };
-  assert.equal((await request(ids[0])).status, 401);
+  assert.equal((await request(ids[0])).status, 403);
+  const row = id => page.locator("#routes tr").filter({ has: page.getByText(id, { exact: true }) });
+  await row(ids[0]).getByText("Token required", { exact: true }).waitFor();
   const authenticated = { headers: { Authorization: "Bearer " + token } };
   const allowed = await request(ids[0], authenticated);
   assert.equal(allowed.status, 200);
@@ -70,6 +78,11 @@ module.exports = async function checkPolicyOptions(page, base) {
   await page.getByRole("button", { name: "Create route", exact: true }).click();
   await page.locator("#notice").filter({ hasText: 'Route "' + ids[1] + '" created.' }).waitFor();
   const shared = await config();
+  assert.equal((await request(ids[1])).status, 200);
+  await row(ids[1]).getByText("No authentication", { exact: false }).waitFor();
+  const open = shared.body.routes.length - 1;
+  await page.locator("#open-routes").filter({ hasText: open + " of " + shared.body.routes.length + " routes have no authentication" }).waitFor();
+  if (process.env.ROUTETUS_UI_SCREENSHOT_DIR) await page.screenshot({ path: process.env.ROUTETUS_UI_SCREENSHOT_DIR + "/open-route.png", fullPage: true });
   shared.body.routes.find(route => route.id === ids[1]).handlers = [...routeA.handlers];
   await publish(shared, shared.body);
   await refresh();

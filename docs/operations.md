@@ -258,7 +258,7 @@ See [handler scope](extensions.md#handler-scope).
 | `headers` | Allowed request/response set/remove maps and lists |
 | `concurrency_limit` | `limit`; concurrent requests per route binding, excess 503 |
 | `rate_limit` | `requests_per_second`, `burst`; per-route token bucket, excess 429 |
-| `token_allowlist` | `token_envs`; environment-backed Bearer allowlist, failure 401; tokens removed before proxying |
+| `token_allowlist` | `token_envs`; environment-backed Bearer allowlist, failure 403; tokens removed before proxying |
 | `body_limit` | `max_bytes`; per-route request body bound, excess 413 before response start |
 
 Handler numeric bounds are tested against the schemas derived from bootstrap ceilings.

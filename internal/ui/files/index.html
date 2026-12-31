@@ -46,7 +46,8 @@
           <h2 id="routes-heading">Configured routes</h2><span class="badge" id="visible-count">0</span>
         </div>
         <div class="search-wrap"><input id="search" type="search" placeholder="Search ID, service, path or upstream"
-            aria-label="Search routes"></div>
+            aria-label="Search routes">
+          <p class="notice warning" id="open-routes" hidden></p></div>
         <div class="table-wrap" id="route-table" hidden>
           <table>
             <thead>
@@ -95,6 +96,10 @@
             <option value="">Choose an upstream</option>
           </select>
           <p class="hint" id="upstream-hint">Destination groups come from the Management API.</p>
+          <fieldset>
+            <legend>Access</legend>
+            <div id="access-options"></div>
+          </fieldset>
           <fieldset>
             <legend>Route handlers <span class="optional">optional</span></legend>
             <div class="handler-options" id="handler-options">

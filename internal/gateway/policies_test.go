@@ -52,7 +52,7 @@ func TestRouteTokensNeverReachBackendOrLogs(t *testing.T) {
 		path, token string
 		status      int
 	}{
-		{"/protected", allowed, 204}, {"/protected", rejected, 401}, {"/protected", "", 401}, {"/open", "", 204},
+		{"/protected", allowed, 204}, {"/protected", rejected, 403}, {"/protected", "", 403}, {"/open", "", 204},
 	} {
 		r := httptest.NewRequest("GET", tc.path+"?access_token="+rejected, nil)
 		if tc.token != "" {

@@ -1,5 +1,14 @@
 # Release notes
 
+## v0.7.0
+
+- The route form has an Access section: "Require an access token" adds the `token_allowlist`
+  policy. A route that no enabled token policy covers carries a warning in the form and in the
+  list. See [token allowlist](extensions.md#token-allowlist).
+- `token_allowlist` answers 403 instead of 401 when the token is missing or wrong. Clients that
+  react to 401 need a change. The `WWW-Authenticate` header stays.
+- No database migration or configuration change from v0.6.2.
+
 ## v0.6.2 — 2026-12-30
 
 - Redirects keep the client on a route with `strip_prefix`: the removed prefix is added to

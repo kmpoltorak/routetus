@@ -44,12 +44,12 @@ func TestTokenAllowlist(t *testing.T) {
 	}{
 		{"first token", []string{"Bearer " + strings.Repeat("a", 32)}, 204},
 		{"second token", []string{"bearer " + strings.Repeat("b", 32)}, 204},
-		{"missing", nil, 401},
-		{"unknown", []string{"Bearer " + strings.Repeat("c", 32)}, 401},
-		{"wrong scheme", []string{"Basic " + strings.Repeat("a", 32)}, 401},
-		{"extra token", []string{"Bearer " + strings.Repeat("a", 32) + " extra"}, 401},
-		{"duplicate", []string{"Bearer " + strings.Repeat("a", 32), "Bearer " + strings.Repeat("b", 32)}, 401},
-		{"oversized", []string{"Bearer " + strings.Repeat("a", 4097)}, 401},
+		{"missing", nil, 403},
+		{"unknown", []string{"Bearer " + strings.Repeat("c", 32)}, 403},
+		{"wrong scheme", []string{"Basic " + strings.Repeat("a", 32)}, 403},
+		{"extra token", []string{"Bearer " + strings.Repeat("a", 32) + " extra"}, 403},
+		{"duplicate", []string{"Bearer " + strings.Repeat("a", 32), "Bearer " + strings.Repeat("b", 32)}, 403},
+		{"oversized", []string{"Bearer " + strings.Repeat("a", 4097)}, 403},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest("GET", "/?access_token="+strings.Repeat("a", 32), nil)
@@ -61,7 +61,7 @@ func TestTokenAllowlist(t *testing.T) {
 			if w.Code != tc.status {
 				t.Fatalf("status %d, want %d", w.Code, tc.status)
 			}
-			if tc.status == 401 && w.Header().Get("WWW-Authenticate") != `Bearer realm="routetus"` {
+			if tc.status == 403 && w.Header().Get("WWW-Authenticate") != `Bearer realm="routetus"` {
 				t.Fatal("missing challenge", w.Header())
 			}
 			if strings.Contains(w.Body.String(), strings.Repeat("a", 32)) {

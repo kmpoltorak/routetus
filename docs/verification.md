@@ -473,7 +473,7 @@ definition isolation, exclusive updates, preset retention on detach, bounded uni
 IDs, concurrent policy edits, and preservation of unrelated configuration.
 
 `tests/ui/policy-options.cjs` creates a route with all five policies in one generation,
-observes 401/200/413 and its custom response header, edits a shared policy without
+observes 403/200/413 and its custom response header, edits a shared policy without
 changing another route, rejects invalid headers and unknown types without publication,
 and preserves a conflicting draft for review. Existing CRUD/theme/mobile checks also run.
 Sabotage: disabling shared-definition cloning in a private module copy failed the
