@@ -84,6 +84,16 @@ test("new route policies share one document and use collision-free bounded IDs",
   assert.throws(() => candidate(config, {}, { id: "deleted" }, [], 64), /was removed/);
 });
 
+test("a route is protected only by an enabled token policy bound to it or to every route", async () => {
+  const { requiresToken } = await import("../../internal/ui/files/policies.mjs");
+  const token = { id: "token", type: "token_allowlist", version: 1, options: { token_envs: ["ROUTETUS_ROUTE_TOKEN"] } };
+  const config = (handler, globals = []) => ({ ...fixture(), handlers: [...fixture().handlers, handler], global_handlers: globals });
+  assert.equal(requiresToken(config(token), ["shared", "token"]), true);
+  assert.equal(requiresToken(config(token), ["shared"]), false, "Defined, but not bound to this route");
+  assert.equal(requiresToken(config(token, ["token"]), []), true, "Bound to every route");
+  assert.equal(requiresToken(config({ ...token, enabled: false }, ["token"]), ["token"]), false, "Disabled");
+});
+
 // A browser ignores a pattern that does not compile with the v flag.
 test("every field pattern compiles as browsers compile it and checks identifiers", () => {
   const html = readFileSync(path.join(__dirname, "../../internal/ui/files/index.html"), "utf8");

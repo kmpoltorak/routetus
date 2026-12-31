@@ -548,6 +548,14 @@ legend {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+.notice.warning {
+  background: #fffbeb;
+  border-color: #fee685;
+  color: #973c00;
+}
+#open-routes, #access-options .notice { margin: 12px 0 0; }
+.access-tag { display:block; width:fit-content; margin-top:6px; padding:2px 7px; border-radius:5px; font-size:12px; font-weight:650; background:#f4f4f5; color:#52525c; }
+.access-tag.open { background:#fef3c6; color:#973c00; }
 .notice.error {
   background: #fef2f2;
   border-color: #ffc9c9;
@@ -785,6 +793,8 @@ textarea:focus { border-color:#615fff; box-shadow:0 0 0 3px #c6d2ff; }
   .method-tag.delete { background:#460809; color:#ffa2a2; }
   .method-options input:checked+span, .handler-choice:has(input:checked) { background:#1e1a4d; border-color:#615fff; color:#c6d2ff; }
   .upstream-name { color:#d4d4d8; }
+  .access-tag { background:#27272a; color:#d4d4d8; }
+  .access-tag.open, .notice.warning { background:#461901; color:#fee685; border-color:#7b3306; }
   .notice { background:#002c22; color:#a4f4cf; border-color:#006045; }
   .notice.error { background:#460809; color:#ffc9c9; border-color:#9f0712; }
   input[type=checkbox] { accent-color:#615fff; }

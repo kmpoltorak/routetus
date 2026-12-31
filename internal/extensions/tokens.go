@@ -28,7 +28,7 @@ func registerTokens(r *middleware.Registry) error {
 	refs["minItems"], refs["maxItems"], refs["uniqueItems"] = 1, limits.MaxTokenReferences, true
 	refs["items"] = map[string]any{"type": "string", "pattern": `^[A-Za-z_][A-Za-z0-9_]*$`}
 	return r.Register(middleware.Type{Name: "token_allowlist", Version: 1,
-		Description: "Requires an allowed Bearer token and removes it before forwarding to the backend.",
+		Description: "Requires an allowed Bearer token, answers 403 without one, and removes it before forwarding to the backend.",
 		Schema:      schema, Example: TokenAllowlist{TokenEnvs: []string{"ROUTETUS_ROUTE_TOKEN"}},
 		Factory: func(raw json.RawMessage) (middleware.Middleware, error) {
 			var o TokenAllowlist
@@ -66,7 +66,7 @@ func registerTokens(r *middleware.Registry) error {
 					}
 					if matched != 1 {
 						w.Header().Set("WWW-Authenticate", `Bearer realm="routetus"`)
-						http.Error(w, "unauthorized", http.StatusUnauthorized)
+						http.Error(w, "this route requires an access token", http.StatusForbidden)
 						return
 					}
 					r.Header.Del("Authorization")

@@ -7,6 +7,12 @@ export function same(a, b) {
   return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && same(a[key], b[key]));
 }
 
+// Only the gateway is checked: the service behind the route may have a login of its own.
+export function requiresToken(config, handlerIDs) {
+  const ids = new Set([...config.global_handlers, ...handlerIDs]);
+  return config.handlers.some(handler => ids.has(handler.id) && handler.type === "token_allowlist" && handler.enabled !== false);
+}
+
 function availableID(used, preferred, maximum) {
   const short = preferred.slice(0, maximum);
   if (short && !used.has(short)) return short;
@@ -98,7 +104,8 @@ function readOptions(fields, original = {}) {
 }
 
 export class PolicyEditor {
-  constructor(container) { this.container = container; this.cards = null; this.types = []; }
+  // The token policy goes to access, the others to container.
+  constructor(container, access) { this.container = container; this.access = access; this.cards = null; this.types = []; }
 
   configure(types, contract, config) {
     this.types = policyNames.flatMap(name => types.filter(type => type.name === name && type.version === 1));
@@ -109,7 +116,13 @@ export class PolicyEditor {
 
   render(config, route = null) {
     this.container.replaceChildren();
+    const warning = node("p", "No authentication: the gateway passes every request on this route to the service.", "notice warning");
+    warning.setAttribute("role", "status");
+    this.access.replaceChildren(warning);
     this.cards = [];
+    const warn = () => {
+      warning.hidden = requiresToken(config, []) || this.cards.some(card => card.type === "token_allowlist" && card.selected.checked && !card.selected.disabled);
+    };
     const globals = new Set(config.global_handlers);
     const attached = (route?.handlers || []).map(id => config.handlers.find(handler => handler.id === id)).filter(handler => handler && !globals.has(handler.id));
     for (const type of this.types) {
@@ -121,7 +134,8 @@ export class PolicyEditor {
         const selected = document.createElement("input");
         selected.type = "checkbox"; selected.name = "policies"; selected.value = source?.id || type.name;
         selected.checked = Boolean(source); selected.disabled = source?.enabled === false;
-        label.append(selected, node("span", type.name + (selected.disabled ? " · disabled" : "")));
+        const isToken = type.name === "token_allowlist";
+        label.append(selected, node("span", (isToken ? "Require an access token" : type.name) + (selected.disabled ? " · disabled" : "")));
         card.append(label, node("p", type.description, "hint"));
         const controls = node("div", undefined, "policy-fields");
         const fields = [];
@@ -144,18 +158,20 @@ export class PolicyEditor {
           controls.append(fieldLabel, input);
           fields.push({ input, name, schema });
         }
-        if (type.name === "token_allowlist") controls.append(node("p", "Names only. Provision matching secrets in both manage and serve; token values never belong in this form.", "hint"));
+        if (isToken) controls.append(node("p", "Names only. Provision matching secrets in both manage and serve; token values never belong in this form.", "hint"));
         if (type.name === "body_limit") controls.append(node("p", "Bytes: 1 MiB = 1048576; 1 GiB = 1073741824. The process body limit still applies.", "hint"));
         const toggle = () => {
           controls.hidden = !selected.checked;
           for (const { input } of fields) input.disabled = !selected.checked || selected.disabled;
         };
-        selected.addEventListener("change", toggle); toggle();
+        selected.addEventListener("change", () => { toggle(); warn(); }); toggle();
         card.append(controls);
-        this.container.append(card);
+        if (isToken) warning.before(card);
+        else this.container.append(card);
         this.cards.push({ source: source && structuredClone(source), type: type.name, version: type.version, selected, fields });
       }
     }
+    warn();
     if (!this.cards.length) this.container.append(node("p", "No supported route policies are registered on the server.", "hint"));
   }
 

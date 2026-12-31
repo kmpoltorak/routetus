@@ -1,11 +1,11 @@
 "use strict";
 
-import { PolicyEditor, candidate } from "./policies.mjs";
+import { PolicyEditor, candidate, requiresToken } from "./policies.mjs";
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#route-form");
 const state = { config: null, etag: "", saving: false, loading: false, deleting: null, routeEdit: null, upstreamEdit: null };
-const policies = new PolicyEditor($("#handler-options"));
+const policies = new PolicyEditor($("#handler-options"), $("#access-options"));
 
 function notice(message, error = false) {
   const box = $("#notice");
@@ -52,6 +52,10 @@ function renderRoutes() {
   $("#empty").hidden = Boolean(routes.length);
   $("#empty-title").textContent = query ? "No matching routes" : "No routes yet";
   $("#empty-description").textContent = query ? "Try another ID, service, path or upstream." : "Add a route to connect a path to your services.";
+  const all = state.config?.routes || [];
+  const open = all.filter((route) => !requiresToken(state.config, route.handlers)).length;
+  $("#open-routes").hidden = !open;
+  $("#open-routes").textContent = open + " of " + all.length + (all.length === 1 ? " route has" : " routes have") + " no authentication. The gateway passes every request on " + (open === 1 ? "it" : "them") + " to the service.";
   for (const route of routes) {
     const row = document.createElement("tr");
     const pathCell = row.insertCell();
@@ -66,6 +70,8 @@ function renderRoutes() {
     match.textContent = route.prefix ? "Prefix match" : "Exact match";
     pathCell.append(name, path, match);
     if (route.service_id) pathCell.append(element("span", "Service: " + route.service_id, "route-match"));
+    const token = requiresToken(state.config, route.handlers);
+    pathCell.append(element("span", token ? "Token required" : "⚠ No authentication", "access-tag" + (token ? "" : " open")));
     const methodsCell = row.insertCell();
     for (const method of route.methods?.length ? route.methods : ["ANY"]) {
       const tag = document.createElement("span");

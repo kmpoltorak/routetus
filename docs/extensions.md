@@ -13,7 +13,7 @@ New handler types require code. The GUI and its guide omit global bindings.
 | `headers` | Set/remove permitted request or response headers | `{"response_set":{"X-Service":"example"}}` | Invalid configuration is rejected |
 | `concurrency_limit` | Bound active requests on this route, without a queue | `{"limit":16}` | 503 |
 | `rate_limit` | Token bucket shared by requests on this route | `{"requests_per_second":100,"burst":20}` | 429 with `Retry-After: 1` |
-| `token_allowlist` | Require an allowed Bearer token | `{"token_envs":["ROUTETUS_ROUTE_TOKEN"]}` | 401 with a Bearer challenge |
+| `token_allowlist` | Require an allowed Bearer token | `{"token_envs":["ROUTETUS_ROUTE_TOKEN"]}` | 403 with a Bearer challenge |
 | `body_limit` | Bound request body bytes, including chunked uploads | `{"max_bytes":1048576}` | 413 before response start |
 
 `headers` already supports custom headers; no separate header type is needed.
@@ -91,6 +91,12 @@ must also affect policy rejection responses. Global request IDs, recovery, and a
 logging are outside this list and are described in [operations](operations.md).
 
 ## Token allowlist
+
+In the GUI this is "Require an access token" in the Access section of the route form.
+Without the box the route is open, and the form and the route list say so. The warning
+covers this policy only, on the route or bound globally: the GUI cannot know about a
+login in the backend service or in a custom handler. A request with a missing or wrong
+token gets 403.
 
 Send exactly one `Authorization: Bearer <token>` header over HTTPS, directly or through
 your trusted TLS terminator. Tokens in query parameters are not accepted as credentials.
