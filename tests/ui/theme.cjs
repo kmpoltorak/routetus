@@ -23,6 +23,8 @@ module.exports = async function checkSystemTheme(page) {
       assert.equal(colors.input.color, "rgb(244, 244, 245)");
       assert.equal(colors.tabs.background, "rgb(39, 39, 42)");
       assert.equal(colors.error.background, "rgb(70, 8, 9)");
+      await target.locator("#route-id").focus();
+      assert.match(await target.locator("#route-id").evaluate((input) => getComputedStyle(input).boxShadow), /^rgba\(97, 95, 255, 0\.25/, "A focused field must use the dark ring");
     }
   };
   for (const scheme of ["light", "dark", "light"]) {
