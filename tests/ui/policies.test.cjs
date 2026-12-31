@@ -1,6 +1,8 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
 const { test } = require("node:test");
 
 const fixture = () => ({ schema_version: 1, upstreams: [{ id: "demo" }], global_handlers: ["global"], handlers: [
@@ -80,4 +82,18 @@ test("new route policies share one document and use collision-free bounded IDs",
   assert.deepEqual(updated.handlers.find(h => h.id === route.handlers[1]).options, { max_bytes: 4096 });
   assert.throws(() => candidate(config, { id: "a" }, null, [], 64), /already exists/);
   assert.throws(() => candidate(config, {}, { id: "deleted" }, [], 64), /was removed/);
+});
+
+// A browser ignores a pattern that does not compile with the v flag.
+test("every field pattern compiles as browsers compile it and checks identifiers", () => {
+  const html = readFileSync(path.join(__dirname, "../../internal/ui/files/index.html"), "utf8");
+  const patterns = [...html.matchAll(/id="([^"]+)"[^>]*?pattern="([^"]+)"/g)];
+  assert.equal(patterns.length, html.split("pattern=").length - 1);
+  for (const [, id, pattern] of patterns) {
+    const field = new RegExp("^(?:" + pattern + ")$", "v");
+    if (id.endsWith("-id")) {
+      assert.ok(field.test("Orders_API-01"), id);
+      assert.ok(!field.test("orders api"), id);
+    }
+  }
 });
