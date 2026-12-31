@@ -1,6 +1,8 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
 const { test } = require("node:test");
 
 const fixture = () => ({ schema_version: 1, upstreams: [{ id: "demo" }], global_handlers: ["global"], handlers: [
@@ -90,4 +92,18 @@ test("a route is protected only by an enabled token policy bound to it or to eve
   assert.equal(requiresToken(config(token), ["shared"]), false, "Defined, but not bound to this route");
   assert.equal(requiresToken(config(token, ["token"]), []), true, "Bound to every route");
   assert.equal(requiresToken(config({ ...token, enabled: false }, ["token"]), ["token"]), false, "Disabled");
+});
+
+// A browser ignores a pattern that does not compile with the v flag.
+test("every field pattern compiles as browsers compile it and checks identifiers", () => {
+  const html = readFileSync(path.join(__dirname, "../../internal/ui/files/index.html"), "utf8");
+  const patterns = [...html.matchAll(/id="([^"]+)"[^>]*?pattern="([^"]+)"/g)];
+  assert.equal(patterns.length, html.split("pattern=").length - 1);
+  for (const [, id, pattern] of patterns) {
+    const field = new RegExp("^(?:" + pattern + ")$", "v");
+    if (id.endsWith("-id")) {
+      assert.ok(field.test("Orders_API-01"), id);
+      assert.ok(!field.test("orders api"), id);
+    }
+  }
 });

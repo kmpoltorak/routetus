@@ -73,9 +73,9 @@
         <p class="form-intro">Connect a path to an existing upstream.</p>
         <form id="route-form">
           <label for="route-id">Route ID</label><input id="route-id" name="id" required maxlength="64"
-            pattern="[A-Za-z0-9_-]{1,64}" placeholder="hello" autocomplete="off">
+            pattern="[A-Za-z0-9_\-]{1,64}" placeholder="hello" autocomplete="off">
           <p class="hint">Letters, numbers, underscores or hyphens.</p>
-          <label for="route-service-id">Service ID <span class="optional">optional</span></label><input id="route-service-id" maxlength="640" pattern="[A-Za-z0-9_-]*" placeholder="Orders-API01" autocomplete="off">
+          <label for="route-service-id">Service ID <span class="optional">optional</span></label><input id="route-service-id" maxlength="640" pattern="[A-Za-z0-9_\-]*" placeholder="Orders-API01" autocomplete="off">
           <p class="hint">Descriptive label only. Letters, digits, underscores or hyphens.</p>
           <label for="route-path">Request path</label><input id="route-path" name="path" required pattern="/.*"
             placeholder="/hello" autocomplete="off">
@@ -130,8 +130,8 @@
     <p class="dialog-intro">Register the backend addresses this upstream can forward to.</p>
     <p class="notice error" id="upstream-error" role="status" hidden></p>
     <form id="upstream-form">
-      <label for="upstream-id">Upstream ID</label><input id="upstream-id" required maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" placeholder="my-service" autocomplete="off">
-      <label for="upstream-service-id">Service ID <span class="optional">optional</span></label><input id="upstream-service-id" maxlength="640" pattern="[A-Za-z0-9_-]*" placeholder="Orders-API01" autocomplete="off">
+      <label for="upstream-id">Upstream ID</label><input id="upstream-id" required maxlength="64" pattern="[A-Za-z0-9_\-]{1,64}" placeholder="my-service" autocomplete="off">
+      <label for="upstream-service-id">Service ID <span class="optional">optional</span></label><input id="upstream-service-id" maxlength="640" pattern="[A-Za-z0-9_\-]*" placeholder="Orders-API01" autocomplete="off">
       <p class="hint">Descriptive label only. Letters, digits, underscores or hyphens.</p>
       <div id="new-targets"><label for="upstream-targets">Backend URLs</label><textarea id="upstream-targets" required rows="4" placeholder="http://backend-a:8081&#10;http://backend-b:8081"></textarea><p class="hint">One http:// or https:// URL per line. Transport settings use server defaults.</p></div>
       <div id="edit-targets" hidden><p class="hint">Edit backend URLs while keeping target IDs and order. Unshown transport and TLS settings are preserved.</p><div id="target-fields"></div><button id="add-target" class="text-button" type="button">+ Add backend</button></div>
