@@ -163,6 +163,9 @@ func TestFirstRunAndManagementRestart(t *testing.T) {
 	}
 	serveBoot := b
 	serveBoot.Admin.Listen = freeAddress(t)
+	serveBoot.Admin.AuthTokenEnv = "ROUTETUS_PROCESS_TOKEN"
+	serveBoot.Admin.Pprof = true
+	serveBoot.Admin.MetricsListen = freeAddress(t)
 	serveBoot.Management.AuthTokenEnv = "ROUTETUS_UNUSED_SERVE_TOKEN"
 	serveCtx, stopServe := context.WithCancel(ctx)
 	serveDone := make(chan error, 1)
@@ -177,6 +180,24 @@ func TestFirstRunAndManagementRestart(t *testing.T) {
 		return res.StatusCode == 200
 	}
 	eventually(t, 2*time.Second, getProxy)
+	// The metrics listener needs no token and serves nothing else.
+	for url, status := range map[string]int{
+		serveBoot.Admin.Listen + "/metrics":             401,
+		serveBoot.Admin.MetricsListen + "/metrics":      200,
+		serveBoot.Admin.MetricsListen + "/healthz":      404,
+		serveBoot.Admin.MetricsListen + "/status":       404,
+		serveBoot.Admin.MetricsListen + "/debug/pprof/": 404,
+	} {
+		res, err := client.Get("http://" + url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != status || strings.Contains(string(body), "# TYPE routetus_") != (status == 200) {
+			t.Fatalf("%s status=%d, want=%d", url, res.StatusCode, status)
+		}
+	}
 	stopManage()
 	if err = <-manageDone; err != nil {
 		t.Fatal(err)

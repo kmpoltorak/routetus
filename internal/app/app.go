@@ -142,8 +142,19 @@ func Run(parent context.Context, mode string, c bootstrap.Config, logger *slog.L
 		}
 	}
 	admin := &http.Server{Handler: diagnostics(c, adminToken, store, rt, ready), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelDebug)}
-	failures := make(chan error, 2)
+	failures := make(chan error, 3)
 	go func() { failures <- admin.Serve(adminListener) }()
+	if c.Admin.MetricsListen != "" {
+		metricsListener, err := net.Listen("tcp", c.Admin.MetricsListen)
+		if err != nil {
+			return fmt.Errorf("metrics listener: %w", err)
+		}
+		mux := http.NewServeMux()
+		mux.HandleFunc("GET /metrics", metrics(store, rt))
+		exporter := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384, ErrorLog: admin.ErrorLog}
+		defer exporter.Close()
+		go func() { failures <- exporter.Serve(metricsListener) }()
+	}
 	cert, key := c.Server.CertFile, c.Server.KeyFile
 	if mode == "manage" {
 		cert, key = c.Management.CertFile, c.Management.KeyFile
@@ -204,6 +215,17 @@ func deadline(next http.Handler, d time.Duration) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
+func metrics(store *postgres.Store, rt *runtime.Runtime) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+		if rt != nil {
+			rt.Metrics(w)
+		} else {
+			p := store.Pool.Stat()
+			fmt.Fprintf(w, "# HELP routetus_postgres_connections Current pooled PostgreSQL connections.\n# TYPE routetus_postgres_connections gauge\nroutetus_postgres_connections %d\n", p.TotalConns())
+		}
+	}
+}
 func diagnostics(c bootstrap.Config, token string, store *postgres.Store, rt *runtime.Runtime, ready func() bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "alive\n") })
@@ -224,15 +246,7 @@ func diagnostics(c bootstrap.Config, token string, store *postgres.Store, rt *ru
 		_ = json.NewEncoder(w).Encode(rt.Status())
 	})
 	if c.Admin.Metrics {
-		mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-			if rt != nil {
-				rt.Metrics(w)
-			} else {
-				p := store.Pool.Stat()
-				fmt.Fprintf(w, "# HELP routetus_postgres_connections Current pooled PostgreSQL connections.\n# TYPE routetus_postgres_connections gauge\nroutetus_postgres_connections %d\n", p.TotalConns())
-			}
-		})
+		mux.HandleFunc("GET /metrics", metrics(store, rt))
 	}
 	if c.Admin.Pprof {
 		mux.HandleFunc("GET /debug/pprof/", pprof.Index)

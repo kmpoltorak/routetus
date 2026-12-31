@@ -37,10 +37,11 @@ type Server struct {
 	KeyFile           string `yaml:"key_file"`
 }
 type Admin struct {
-	Listen       string `yaml:"listen"`
-	Metrics      bool   `yaml:"metrics"`
-	Pprof        bool   `yaml:"pprof"`
-	AuthTokenEnv string `yaml:"auth_token_env"`
+	Listen        string `yaml:"listen"`
+	Metrics       bool   `yaml:"metrics"`
+	MetricsListen string `yaml:"metrics_listen"`
+	Pprof         bool   `yaml:"pprof"`
+	AuthTokenEnv  string `yaml:"auth_token_env"`
 }
 type Management struct {
 	Listen         string `yaml:"listen"`
@@ -135,6 +136,19 @@ func (c Config) Validate() error {
 	for name, address := range map[string]string{"server.listen": c.Server.Listen, "admin.listen": c.Admin.Listen, "management.listen": c.Management.Listen} {
 		if _, _, err := net.SplitHostPort(address); err != nil {
 			return fmt.Errorf("%s must be host:port", name)
+		}
+	}
+	if c.Admin.MetricsListen != "" {
+		if _, _, err := net.SplitHostPort(c.Admin.MetricsListen); err != nil {
+			return fmt.Errorf("admin.metrics_listen must be host:port")
+		}
+		if !c.Admin.Metrics {
+			return fmt.Errorf("admin.metrics_listen requires admin.metrics")
+		}
+		for _, other := range []string{c.Server.Listen, c.Admin.Listen, c.Management.Listen} {
+			if c.Admin.MetricsListen == other {
+				return fmt.Errorf("listeners must be distinct")
+			}
 		}
 	}
 	if c.Server.Listen == c.Admin.Listen || c.Server.Listen == c.Management.Listen || c.Admin.Listen == c.Management.Listen {
