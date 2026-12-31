@@ -176,6 +176,7 @@ documents are rejected. No environment substitution is performed on YAML.
 | server.cert_file, server.key_file | empty | Both present or both absent; restart on change |
 | admin.listen | 127.0.0.1:9090 | Separate diagnostics bind address |
 | admin.metrics | true | Expose request and synchronization metrics |
+| admin.metrics_listen | empty | Address of an extra listener that serves only `GET /metrics`, without a token; requires admin.metrics |
 | admin.pprof | false | Requires admin auth token, including on loopback |
 | admin.auth_token_env | empty | Required outside numeric loopback; token at least 32 bytes |
 | management.listen | 127.0.0.1:9080 | Requires direct TLS outside numeric loopback; a trusted same-namespace TLS proxy may forward to numeric loopback |

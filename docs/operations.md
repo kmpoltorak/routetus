@@ -125,6 +125,10 @@ Diagnostics are a separate HTTP listener. Non-loopback binding requires
 `admin.auth_token_env`, and every diagnostics endpoint then requires its Bearer token.
 pprof requires that token even on loopback. Put external diagnostics behind private
 network/TLS infrastructure. Do not expose profiles to untrusted callers.
+For a Prometheus that cannot send the token, for example through the Kubernetes API server
+proxy, which consumes the Authorization header, `admin.metrics_listen` opens another plain HTTP
+listener with `GET /metrics` only. It has no authentication, and the metrics name your
+routes: keep the port inside the private network.
 
 Public TLS also uses `server.cert_file` and `server.key_file`, with automatic HTTP/2
 negotiation. Plain public HTTP is HTTP/1.1; h2c is not supported.

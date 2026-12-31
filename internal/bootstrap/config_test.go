@@ -86,6 +86,24 @@ func TestAdminListenerTokenBoundary(t *testing.T) {
 	}
 }
 
+func TestMetricsListener(t *testing.T) {
+	for _, tc := range []struct {
+		address string
+		metrics bool
+		valid   bool
+	}{
+		{"", true, true}, {"", false, true}, {":9091", true, true}, {"0.0.0.0:9091", true, true},
+		{":9091", false, false}, {"9091", true, false},
+		{":8080", true, false}, {"127.0.0.1:9090", true, false}, {"127.0.0.1:9080", true, false},
+	} {
+		c := Defaults()
+		c.Admin.MetricsListen, c.Admin.Metrics = tc.address, tc.metrics
+		if err := c.Validate(); (err == nil) != tc.valid {
+			t.Fatalf("%+v: %v", tc, err)
+		}
+	}
+}
+
 func TestManagementTLSListenerBoundary(t *testing.T) {
 	for _, tc := range []struct {
 		address, cert, key string
